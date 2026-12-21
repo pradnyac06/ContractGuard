@@ -1,5 +1,7 @@
 # ContractGuard
 
+[Quick start](#local-setup) · [App screenshots](#screenshots) · [CodeZero screenshots](#codezero-screenshots) · [Verification](#verification)
+
 **Review an API change before releasing it.** ContractGuard compares two OpenAPI contracts, explains what changed and identifies registered clients that may need to migrate. Each comparison saves a report that can be reopened or downloaded as JSON.
 
 Consider a change from `total` to `totalAmount` in the response to `GET /orders`. A client that still reads `total` loses a field it depends on. ContractGuard flags the removal and records the addition separately. Keeping both fields during migration lets existing clients continue to use the old name.
@@ -21,30 +23,27 @@ Open **History**, select the saved comparison and try the **Breaking** filter. *
 
 ## Screenshots
 
-Captured during development with the bundled Orders API. The final layout uses a wider report area.
+These five views show the bundled Orders API during development. The final layout uses a wider report area.
 
-![Orders API versions and declared consumer operations](docs/screenshots/cg-versions.webp)
+### 1. Orders API workspace
 
-<details>
-<summary>API registry and sample import</summary>
+![Orders API selected in the API registry](docs/screenshots/cg-workspace.webp)
 
-![Selected Orders API after loading the sample workspace](docs/screenshots/cg-workspace.webp)
+### 2. Sample import
 
-</details>
+![Seven successful steps covering the API, three versions and three consumers](docs/screenshots/cg-import.webp)
 
-<details>
-<summary>Blocked release and possible consumer impact</summary>
+### 3. Versions and subscriptions
 
-![BLOCK verdict with four breaking changes and possible impact on Billing worker and Checkout](docs/screenshots/cg-impact.webp)
+![Three saved versions alongside the operations declared by Billing worker, Catalog search and Checkout](docs/screenshots/cg-versions.webp)
 
-</details>
+### 4. Release decision and affected consumers
 
-<details>
-<summary>Findings and saved report history</summary>
+![The 2.0.0 release is blocked with four breaking changes and two potentially affected consumers](docs/screenshots/cg-impact.webp)
 
-![Individual changes and time-stamped PASS and BLOCK reports](docs/screenshots/cg-history.webp)
+### 5. Findings and report history
 
-</details>
+![The findings table and saved PASS and BLOCK reports for the Orders API](docs/screenshots/cg-history.webp)
 
 ## Local setup
 
@@ -139,3 +138,37 @@ I used the CodeZero extension in VS Code to work on the application in stages. C
 | Report review and testing | Added history, JSON export and regression tests | I reviewed the saved results and identified a narrow findings table. The subsequent UI work moved results into a full-width section. |
 
 More detail is available in the [CodeZero activity log](docs/CODEZERO_LOG.md), [development plan](docs/DEVELOPMENT_PLAN.md), [API contract](docs/API_CONTRACT.md), [database schema](docs/DATABASE_SCHEMA.md) and [test scenarios](docs/TEST_CASES.md).
+
+## CodeZero screenshots
+
+[Read the development notes](docs/DEVELOPMENT_EVIDENCE.md) for the decisions behind these seven screenshots.
+
+### 1. Initial scope and technology review
+
+![Initial review of the application scope and proposed stack](docs/codezero/cz-analysis.webp)
+
+### 2. Correcting the directory count
+
+![My request to recheck the count and CodeZero's correction to four project subdirectories](docs/codezero/cz-correction.webp)
+
+### 3. Feedback on Windows setup and database checks
+
+![Requested changes to Windows setup and database failure handling](docs/codezero/cz-feedback.webp)
+
+### 4. Revised startup and health check plan
+
+![Revised MERN setup plan with startup behavior and health checks](docs/codezero/cz-planning.webp)
+
+### 5. Dependency review request
+
+![Request for a dependency review, targeted upgrade and verification plan](docs/codezero/cz-security.webp)
+
+### 6. Consumer impact and snapshot test plan
+
+![CodeZero plan for consumer impact, snapshot preservation and cross-API validation](docs/codezero/cz-impact.webp)
+
+### 7. Intermediate tests, build and audit
+
+![Intermediate test totals, Vite production build and dependency audit output](docs/codezero/cz-testing.png)
+
+The terminal capture shows an intermediate run with 15 passing tests and one skipped test.
