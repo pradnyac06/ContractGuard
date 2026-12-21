@@ -58,8 +58,9 @@ export const api = {
     `/api/apis/${encodeURIComponent(apiId)}/reports`,
     jsonBody({ baselineId, candidateId }),
   ),
-  listReports: (apiId) => request(`/api/apis/${encodeURIComponent(apiId)}/reports`),
-  getReport: (apiId, reportId) => request(
+  listReports: (apiId, options) => request(`/api/apis/${encodeURIComponent(apiId)}/reports`, options),
+  getReport: (apiId, reportId, options) => request(
     `/api/apis/${encodeURIComponent(apiId)}/reports/${encodeURIComponent(reportId)}`,
+    options,
   ),
 };
