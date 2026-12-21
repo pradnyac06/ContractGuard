@@ -87,5 +87,63 @@ the reported vulnerabilities and proposed dependency
 changes before approving the remediation plan.
 
 ### Outcome
-Remediation plan reviewed. Upgrade execution and
-post-upgrade verification pending.
+Successfully upgraded Mongoose from 8.19.1 to 9.13.6,
+which installed MongoDB driver 7.9.1.
+
+Post-upgrade verification confirmed:
+- Zero vulnerabilities reported by npm audit.
+- Existing automated tests passed.
+- Production build completed successfully.
+
+The security issues were resolved without using
+npm audit fix --force.
+
+### Implementation Status
+Completed.
+
+## Activity 4 — API Registry and OpenAPI Validation
+
+### Objective
+Implement the persistence and validation foundation
+for the ContractGuard compatibility engine.
+
+### How CodeZero Helped
+CodeZero implemented the following components:
+
+- OpenAPI 3.0.x parser and normalization logic.
+- API, Version, Consumer and Report Mongoose models.
+- API registration and version management endpoints.
+- Consumer registration and validation.
+- Centralized JSON error handling.
+- Isolated MongoDB integration tests.
+
+### Independent Verification
+I executed the following commands to verify the
+implementation and dependency changes:
+
+- npm.cmd test
+- npm.cmd run test:mongo
+- npm.cmd run build
+- npm.cmd audit
+- npm.cmd audit --omit=dev
+
+### Challenges Encountered
+Installing mongodb-memory-server@11.4.0 introduced
+three critical dependency vulnerabilities through
+its nested MongoDB driver.
+
+### Resolution
+Upgraded mongodb-memory-server to version 12.1.0
+and reran the security and functional verification
+commands.
+
+### Outcome
+CodeZero reported successful implementation of the
+registry and validation layer, including passing
+parser and integration tests.
+
+Live API verification returned HTTP 200 for health,
+201 for registration and 204 for targeted deletion.
+
+### Implementation Status
+Completed.
