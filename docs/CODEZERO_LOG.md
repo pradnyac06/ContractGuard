@@ -1,26 +1,91 @@
-# Code0 development log
+## Activity 1 — Repository Analysis and Architecture Review
 
-This is a blank evidence template. There are no completed CodeZero activities yet. The kit, fixtures and verification scripts were prepared with ChatGPT. Describe that assistance accurately and separately from your use of the VS Code extension. Replace these instructions with your actual entries before submission.
+### How CodeZero Helped
+CodeZero analyzed the project structure, technical
+specifications, architecture and implementation challenges
+before development.
 
-Pick 3–5 substantive activities while developing. Good candidates include the import parser (2), comparison rules (3), consumer matching (5), saved report integration (6), and testing or a reproducible fix (7). Keep short notes as you work. Record what the extension helped you do, your own verification and the observed outcome. Screenshots of the app are useful for the README. Redacted screenshots of CodeZero are optional supporting evidence.
+### Independent Verification
+I manually inspected the repository structure and identified
+a discrepancy in CodeZero's directory count. It reported
+six directories, whereas only four project subdirectories
+existed.
 
-## Entry template — copy for each activity
+I requested CodeZero to re-evaluate its findings. It
+acknowledged incorrectly counting the repository root
+and Git metadata as project directories.
 
-- Date, chunk, commit and files changed —
-- Goal and short prompt excerpt —
-- CodeZero mode/provider used, suggestions or changes it produced —
-- What I accepted, edited or rejected and why —
-- What I personally inspected or ran, with expected and actual output —
-- Outcome, remaining limitation and optional evidence link —
+### Final Outcome
+The inventory was corrected to 29 project files and
+four project subdirectories. This highlighted the importance
+of independently validating AI-generated analysis.
 
-## Independent verification ideas
+## Activity 2 — MERN Architecture Planning and Review
 
-| Area | A check you can perform yourself |
-|---|---|
-| Import | Inspect an invalid upload's HTTP response and confirm the stored version count did not increase. |
-| Diff | Read the two JSON responses by hand. Verify total is removed only in 2.0.0 and that a new name is treated as a separate addition. |
-| Impact | Trace both Billing worker subscriptions. Verify it is counted once and Catalog search stays unaffected. |
-| Persistence | Save a report, change a client registration, reload, and compare the old report to a new one. |
-| Tests | Add a new input variation you chose. Predict the outcome, then run the test and inspect the output. |
+### Objective
+Establish a maintainable MERN application skeleton with
+database connectivity, frontend-backend communication,
+error handling and automated testing.
 
-Record failed checks and corrections honestly. The agent reporting a passing test is distinct from you running it independently.
+### How CodeZero Helped
+CodeZero generated an implementation plan covering the
+Express server, React frontend, MongoDB integration,
+environment configuration and health-check API.
+
+### Independent Verification
+I reviewed the proposed implementation plan and
+identified the following gaps:
+
+- Missing dependency installation command.
+- Need for Windows PowerShell-compatible commands.
+- Unclear distinction between initial MongoDB connection
+  failure and runtime database disconnection.
+
+I requested CodeZero to revise its implementation plan
+to address these concerns.
+
+### Outcome
+CodeZero incorporated the requested corrections,
+including npm.cmd install, Windows-compatible commands
+and separate database failure-handling strategies.
+
+### Implementation and Independent Verification
+
+- MERN application skeleton implemented through CodeZero.
+- Independently executed npm test.
+- Automated tests: 1 passed, 0 failed.
+- Independently executed npm run build.
+- Production build completed successfully in 502 ms.
+- Independent dependency audit identified two critical
+  vulnerabilities requiring further remediation.
+
+### Final Outcome
+
+The application skeleton was implemented successfully.
+Testing and production build passed. The identified
+dependency vulnerabilities were taken up separately
+under Activity 3.
+
+## Activity 3 — Dependency Security Remediation
+
+### Objective
+Identify and resolve critical dependency vulnerabilities
+discovered during MERN application setup.
+
+### How CodeZero Helped
+CodeZero analyzed the dependency tree and identified
+Mongoose 8.19.1 and MongoDB driver 6.20.0 as the
+affected dependency chain.
+
+It proposed a targeted upgrade to Mongoose 9.13.6
+instead of applying a potentially disruptive
+automatic forced upgrade.
+
+### Independent Verification
+I independently executed npm audit and reviewed
+the reported vulnerabilities and proposed dependency
+changes before approving the remediation plan.
+
+### Outcome
+Remediation plan reviewed. Upgrade execution and
+post-upgrade verification pending.
