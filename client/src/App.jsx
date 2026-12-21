@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
 import ApiManagement from './components/ApiManagement.jsx';
 import ComparisonPanel from './components/ComparisonPanel.jsx';
 import ConsumerManagement from './components/ConsumerManagement.jsx';
+import ReportHistory from './components/ReportHistory.jsx';
 import VersionSelection from './components/VersionSelection.jsx';
 import VersionUpload from './components/VersionUpload.jsx';
 import { sampleApiName, sampleConsumers, sampleVersions } from './fixtures.js';
@@ -24,6 +25,17 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [sampleResults, setSampleResults] = useState([]);
   const [comparing, setComparing] = useState(false);
+  const [reports, setReports] = useState([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState('');
+  const [activeReport, setActiveReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState('');
+  const [findingFilter, setFindingFilter] = useState('all');
+  const selectedApiRef = useRef('');
+  const workspaceRequest = useRef(0);
+  const historyRequest = useRef(0);
+  const detailRequest = useRef(0);
 
   const selectedApi = useMemo(() => apis.find((item) => item.id === apiId), [apis, apiId]);
 
@@ -33,6 +45,7 @@ export default function App() {
     const nextId = records.some((item) => item.id === preferredId)
       ? preferredId
       : records[0]?.id ?? '';
+    selectedApiRef.current = nextId;
     setApiId(nextId);
     if (!nextId) {
       setVersions([]);
@@ -45,16 +58,19 @@ export default function App() {
 
   const loadApiData = useCallback(async (selectedId) => {
     if (!selectedId) {
+      workspaceRequest.current += 1;
       setVersions([]);
       setConsumers([]);
       setBaselineId('');
       setCandidateId('');
       return;
     }
+    const requestId = ++workspaceRequest.current;
     const [savedVersions, savedConsumers] = await Promise.all([
       api.listVersions(selectedId),
       api.listConsumers(selectedId),
     ]);
+    if (requestId !== workspaceRequest.current || selectedApiRef.current !== selectedId) return;
     setVersions(savedVersions);
     setConsumers(savedConsumers);
     setBaselineId((current) => savedVersions.some((item) => item.id === current) ? current : '');
@@ -80,6 +96,7 @@ export default function App() {
         if (!active) return;
         setApis(records);
         const firstId = records[0]?.id ?? '';
+        selectedApiRef.current = firstId;
         setApiId(firstId);
         if (firstId) {
           const [savedVersions, savedConsumers] = await Promise.all([
@@ -99,6 +116,85 @@ export default function App() {
     void initialize();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const selectedId = apiId;
+    const requestId = ++historyRequest.current;
+    detailRequest.current += 1;
+    setReports([]);
+    setReportsError('');
+    setActiveReport(null);
+    setReportError('');
+    setReportLoading(false);
+    setFindingFilter('all');
+
+    if (!selectedId) {
+      setReportsLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setReportsLoading(true);
+    api.listReports(selectedId)
+      .then((savedReports) => {
+        if (active && selectedApiRef.current === selectedId && historyRequest.current === requestId) {
+          setReports(savedReports);
+        }
+      })
+      .catch((loadError) => {
+        if (active && selectedApiRef.current === selectedId && historyRequest.current === requestId) {
+          setReportsError(messageOf(loadError));
+        }
+      })
+      .finally(() => {
+        if (active && historyRequest.current === requestId) setReportsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [apiId]);
+
+  async function refreshReportHistory(selectedId = apiId) {
+    const requestId = ++historyRequest.current;
+    setReportsLoading(true);
+    setReportsError('');
+    try {
+      const savedReports = await api.listReports(selectedId);
+      if (requestId === historyRequest.current && selectedApiRef.current === selectedId) {
+        setReports(savedReports);
+      }
+    } catch (loadError) {
+      if (requestId === historyRequest.current && selectedApiRef.current === selectedId) {
+        setReportsError(messageOf(loadError));
+      }
+    } finally {
+      if (requestId === historyRequest.current && selectedApiRef.current === selectedId) {
+        setReportsLoading(false);
+      }
+    }
+  }
+
+  async function openReport(reportId) {
+    const selectedId = apiId;
+    const requestId = ++detailRequest.current;
+    setActiveReport(null);
+    setFindingFilter('all');
+    setReportError('');
+    setReportLoading(true);
+    try {
+      const savedReport = await api.getReport(selectedId, reportId);
+      if (requestId === detailRequest.current && selectedApiRef.current === selectedId) {
+        setActiveReport(savedReport);
+      }
+    } catch (loadError) {
+      if (requestId === detailRequest.current && selectedApiRef.current === selectedId) {
+        setReportError(messageOf(loadError));
+      }
+    } finally {
+      if (requestId === detailRequest.current && selectedApiRef.current === selectedId) {
+        setReportLoading(false);
+      }
+    }
+  }
 
   async function createApi(name) {
     setBusy(true);
@@ -121,11 +217,18 @@ export default function App() {
       const remaining = apis.filter((item) => item.id !== record.id);
       setApis(remaining);
       const nextId = remaining[0]?.id ?? '';
+      selectedApiRef.current = nextId;
+      workspaceRequest.current += 1;
+      historyRequest.current += 1;
+      detailRequest.current += 1;
       setApiId(nextId);
       setVersions([]);
       setConsumers([]);
       setBaselineId('');
       setCandidateId('');
+      setReports([]);
+      setActiveReport(null);
+      setFindingFilter('all');
       await loadApiData(nextId);
     } finally {
       setBusy(false);
@@ -133,11 +236,21 @@ export default function App() {
   }
 
   async function selectApi(nextId) {
+    selectedApiRef.current = nextId;
+    workspaceRequest.current += 1;
+    historyRequest.current += 1;
+    detailRequest.current += 1;
     setApiId(nextId);
     setVersions([]);
     setConsumers([]);
     setBaselineId('');
     setCandidateId('');
+    setReports([]);
+    setReportsError('');
+    setActiveReport(null);
+    setReportError('');
+    setReportLoading(false);
+    setFindingFilter('all');
     setNotice('');
     setError('');
     setBusy(true);
@@ -186,9 +299,17 @@ export default function App() {
   }
 
   async function compareVersions() {
+    const selectedId = apiId;
+    const requestId = ++detailRequest.current;
     setComparing(true);
+    setReportError('');
     try {
-      return await api.createReport(apiId, baselineId, candidateId);
+      const created = await api.createReport(selectedId, baselineId, candidateId);
+      if (requestId !== detailRequest.current || selectedApiRef.current !== selectedId) return null;
+      setActiveReport(created);
+      setFindingFilter('all');
+      await refreshReportHistory(selectedId);
+      return created;
     } finally {
       setComparing(false);
     }
@@ -227,6 +348,9 @@ export default function App() {
       setApis(existingApis.some((item) => item.id === sampleApi.id)
         ? existingApis
         : [...existingApis, sampleApi]);
+      selectedApiRef.current = sampleApi.id;
+      workspaceRequest.current += 1;
+      detailRequest.current += 1;
       setApiId(sampleApi.id);
       setVersions([]);
       setConsumers([]);
@@ -398,6 +522,20 @@ export default function App() {
                     candidateId={candidateId}
                     onCompare={compareVersions}
                     busy={busy || comparing}
+                    report={activeReport}
+                    reportLoading={reportLoading}
+                    reportError={reportError}
+                    apiName={selectedApi?.name ?? 'API'}
+                    filter={findingFilter}
+                    onFilterChange={setFindingFilter}
+                  />
+                  <ReportHistory
+                    reports={reports}
+                    activeReportId={activeReport?.id}
+                    loading={reportsLoading}
+                    error={reportsError}
+                    onSelect={openReport}
+                    onRefresh={() => void refreshReportHistory(apiId)}
                   />
                 </div>
                 <ConsumerManagement
