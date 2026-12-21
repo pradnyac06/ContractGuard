@@ -147,3 +147,43 @@ Live API verification returned HTTP 200 for health,
 
 ### Implementation Status
 Completed.
+
+## Activity 5 — Deterministic Compatibility Engine
+
+### Objective
+Develop a compatibility engine that identifies breaking
+and additive changes between two OpenAPI specifications.
+
+### How CodeZero Helped
+CodeZero implemented a pure comparison function that
+validates both specifications, compares normalized
+operations and fields, and generates actionable findings.
+
+It also implemented table-driven tests covering
+comparison rules, deterministic ordering, invalid
+inputs and prevention of duplicate findings.
+
+### Independent Verification
+I executed npm.cmd test and verified the following:
+
+- 15 tests passed.
+- 0 tests failed.
+- 1 integration test was intentionally skipped.
+
+Comparison results:
+- 1.0.0 to 2.0.0: BLOCK, 4 breaking and 1 additive.
+- 1.0.0 to 1.1.0: PASS, 0 breaking and 1 additive.
+
+### Technical Learning
+Removing the total field and introducing totalAmount
+represent two independent changes. Existing consumers
+may still depend on total, so its removal is breaking,
+while adding totalAmount is additive.
+
+### Outcome
+The compatibility engine correctly classified both
+supplied comparison scenarios and produced the
+expected verdicts.
+
+### Implementation Status
+Completed.
