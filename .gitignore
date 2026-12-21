@@ -9,3 +9,6 @@ coverage/
 .vscode/
 .private/
 *.local
+
+# CodeZero local workspace files
+.code0/
