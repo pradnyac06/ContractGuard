@@ -2,11 +2,15 @@ import express from 'express';
 import mongoose from 'mongoose';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { errorResponse } from './errors.js';
+import { createRegistryRouter } from './routes/registry.js';
 
 const clientDist = fileURLToPath(new URL('../client/dist/', import.meta.url));
 
 export function createApp({ connection = mongoose.connection } = {}) {
   const app = express();
+
+  app.use(express.json({ limit: '520kb' }));
 
   app.get('/api/health', (_req, res) => {
     if (connection.readyState !== 1) {
@@ -20,6 +24,9 @@ export function createApp({ connection = mongoose.connection } = {}) {
 
     return res.status(200).json({ ok: true, database: 'connected' });
   });
+
+  const modelConnection = typeof connection.model === 'function' ? connection : mongoose.connection;
+  app.use('/api', createRegistryRouter({ connection: modelConnection }));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({
@@ -47,13 +54,7 @@ export function createApp({ connection = mongoose.connection } = {}) {
   });
 
   app.use((err, _req, res, _next) => {
-    console.error('Unhandled request error.');
-    res.status(500).json({
-      error: {
-        code: 'INTERNAL_ERROR',
-        message: 'An unexpected server error occurred.',
-      },
-    });
+    errorResponse(err, res);
   });
 
   return app;
