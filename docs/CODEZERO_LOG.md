@@ -148,7 +148,7 @@ Live API verification returned HTTP 200 for health,
 ### Implementation Status
 Completed.
 
-## Activity 5 — Deterministic Compatibility Engine
+## Activity 5 — Compatibility Engine, API Workspace and Consumer Impact Analysis
 
 ### Objective
 Develop a compatibility engine that identifies breaking
@@ -187,3 +187,80 @@ expected verdicts.
 
 ### Implementation Status
 Completed.
+
+### Extension — API Workspace (Chunk 4)
+
+CodeZero helped develop a responsive React interface
+for managing API contracts and registered consumers.
+
+The implementation included:
+- API creation, selection and deletion.
+- Drag-and-drop OpenAPI JSON uploads.
+- Contract version management.
+- Consumer registration and removal.
+- Automatic sample workspace loading.
+- Duplicate prevention and validation feedback.
+
+### Independent Verification
+
+I manually verified that all three sample versions
+and three consumers were successfully registered.
+
+I also verified browser refresh persistence,
+duplicate upload handling, invalid specification
+rejection and responsive layout behavior.
+
+### Extension — Consumer Impact Analysis (Chunk 5)
+
+CodeZero implemented operation-level consumer impact
+analysis and immutable comparison report snapshots.
+
+The implementation included:
+- Matching breaking changes against subscriptions.
+- Deduplicating consumers affected by multiple operations.
+- Report creation, listing and retrieval endpoints.
+- Historical report snapshot preservation.
+- Cross-API ownership validation.
+- React comparison and impact visualization.
+
+### Testing and Verification
+
+CodeZero reported:
+- 18 automated tests passed.
+- Isolated MongoDB integration tests passed.
+- Production build succeeded.
+- Historical snapshot immutability verified.
+- Cross-API comparisons rejected successfully.
+
+I independently verified both comparison scenarios
+through the application interface.
+
+#### Breaking Comparison — 1.0.0 to 2.0.0
+
+- Verdict: BLOCK
+- Breaking changes: 4
+- Additive changes: 1
+- Registered consumers: 3
+- Impacted consumers: 2
+
+#### Compatible Comparison — 1.0.0 to 1.1.0
+
+- Verdict: PASS
+- Breaking changes: 0
+- Additive changes: 1
+- Impacted consumers: 0
+
+### Technical Learning
+
+I learned how declared operation subscriptions can
+identify potentially affected consumers and why
+historical reports must preserve their original data.
+
+A consumer affected through multiple operations should
+be counted only once. Consumer impact remains an estimate
+because operation subscriptions cannot establish actual
+field-level usage.
+
+### Implementation Status
+
+Completed through Chunk 5.
