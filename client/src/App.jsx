@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api.js';
 import ApiManagement from './components/ApiManagement.jsx';
+import ComparisonPanel from './components/ComparisonPanel.jsx';
 import ConsumerManagement from './components/ConsumerManagement.jsx';
 import VersionSelection from './components/VersionSelection.jsx';
 import VersionUpload from './components/VersionUpload.jsx';
@@ -22,6 +23,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [sampleResults, setSampleResults] = useState([]);
+  const [comparing, setComparing] = useState(false);
 
   const selectedApi = useMemo(() => apis.find((item) => item.id === apiId), [apis, apiId]);
 
@@ -180,6 +182,15 @@ export default function App() {
       await loadApiData(apiId);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function compareVersions() {
+    setComparing(true);
+    try {
+      return await api.createReport(apiId, baselineId, candidateId);
+    } finally {
+      setComparing(false);
     }
   }
 
@@ -379,6 +390,14 @@ export default function App() {
                     candidateId={candidateId}
                     onBaselineChange={chooseBaseline}
                     onCandidateChange={chooseCandidate}
+                  />
+                  <ComparisonPanel
+                    apiId={apiId}
+                    versions={versions}
+                    baselineId={baselineId}
+                    candidateId={candidateId}
+                    onCompare={compareVersions}
+                    busy={busy || comparing}
                   />
                 </div>
                 <ConsumerManagement

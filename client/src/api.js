@@ -54,4 +54,12 @@ export const api = {
     `/api/apis/${encodeURIComponent(apiId)}/consumers/${encodeURIComponent(consumerId)}`,
     { method: 'DELETE' },
   ),
+  createReport: (apiId, baselineId, candidateId) => request(
+    `/api/apis/${encodeURIComponent(apiId)}/reports`,
+    jsonBody({ baselineId, candidateId }),
+  ),
+  listReports: (apiId) => request(`/api/apis/${encodeURIComponent(apiId)}/reports`),
+  getReport: (apiId, reportId) => request(
+    `/api/apis/${encodeURIComponent(apiId)}/reports/${encodeURIComponent(reportId)}`,
+  ),
 };

@@ -51,6 +51,21 @@ test(
       assert.equal(versionResponse.body.version, spec.info.version);
       assert.ok(versionResponse.body.operations.includes('POST /orders'));
 
+      const compatibleSpec = JSON.parse(
+        await readFile(path.join(root, 'examples', 'orders-compatible.json'), 'utf8'),
+      );
+      const compatibleVersion = await client
+        .post(`/api/apis/${apiId}/versions`)
+        .send({ spec: compatibleSpec })
+        .expect(201);
+      const breakingSpec = JSON.parse(
+        await readFile(path.join(root, 'examples', 'orders-breaking.json'), 'utf8'),
+      );
+      const breakingVersion = await client
+        .post(`/api/apis/${apiId}/versions`)
+        .send({ spec: breakingSpec })
+        .expect(201);
+
       await client
         .post(`/api/apis/${apiId}/versions`)
         .send({ spec })
@@ -65,7 +80,7 @@ test(
         .expect(422);
       assert.equal(invalidResponse.body.error.code, 'INVALID_SPEC');
       assert.equal(invalidResponse.body.error.path, '$.paths');
-      assert.equal(await models.Version.countDocuments({ apiId }), 1);
+      assert.equal(await models.Version.countDocuments({ apiId }), 3);
 
       const unsupported = structuredClone(spec);
       unsupported.paths['/orders'].get.parameters = [];
@@ -81,10 +96,10 @@ test(
         .post(`/api/apis/${apiId}/versions`)
         .send({ spec: oversized })
         .expect(413);
-      assert.equal(await models.Version.countDocuments({ apiId }), 1);
+      assert.equal(await models.Version.countDocuments({ apiId }), 3);
 
       const summaryResponse = await client.get(`/api/apis/${apiId}/versions`).expect(200);
-      assert.equal(summaryResponse.body.length, 1);
+      assert.equal(summaryResponse.body.length, 3);
       assert.equal(Object.hasOwn(summaryResponse.body[0], 'specJson'), false);
 
       const consumerResponse = await client
@@ -97,12 +112,23 @@ test(
         .send({ name: 'checkout', operations: ['POST /orders'] })
         .expect(409);
 
+      const billingResponse = await client
+        .post(`/api/apis/${apiId}/consumers`)
+        .send({ name: 'Billing worker', operations: ['GET /orders', 'GET /receipts'] })
+        .expect(201);
+      const billingId = billingResponse.body.id;
+      const catalogResponse = await client
+        .post(`/api/apis/${apiId}/consumers`)
+        .send({ name: 'Catalog search', operations: ['GET /catalog'] })
+        .expect(201);
+      const catalogId = catalogResponse.body.id;
+
       const transientConsumer = await client
         .post(`/api/apis/${apiId}/consumers`)
         .send({ name: 'Temporary client', operations: ['GET /orders'] })
         .expect(201);
       const consumerList = await client.get(`/api/apis/${apiId}/consumers`).expect(200);
-      assert.equal(consumerList.body.length, 2);
+      assert.equal(consumerList.body.length, 4);
       await client
         .delete(`/api/apis/${apiId}/consumers/${transientConsumer.body.id}`)
         .expect(204);
@@ -111,7 +137,7 @@ test(
         .post(`/api/apis/${apiId}/consumers`)
         .send({ name: 'Unknown', operations: ['GET /unknown'] })
         .expect(422);
-      assert.equal(await models.Consumer.countDocuments({ apiId }), 1);
+      assert.equal(await models.Consumer.countDocuments({ apiId }), 3);
 
       const otherApiResponse = await client
         .post('/api/apis')
@@ -122,18 +148,91 @@ test(
         .delete(`/api/apis/${otherApiId}/consumers/${consumerId}`)
         .expect(404);
 
-      await models.Report.create({
-        apiId,
-        baselineId: versionResponse.body.id,
-        candidateId: versionResponse.body.id,
-        baselineVersion: spec.info.version,
-        candidateVersion: spec.info.version,
-        verdict: 'PASS',
-        counts: { breaking: 0, additive: 0 },
-        findings: [],
-        impacted: [],
-        registeredCount: 1,
-      });
+      await client
+        .post(`/api/apis/${apiId}/reports`)
+        .send({ baselineId: versionResponse.body.id, candidateId: versionResponse.body.id })
+        .expect(422);
+      assert.equal(await models.Report.countDocuments({ apiId }), 0);
+
+      const zeroConsumerApi = await client
+        .post('/api/apis')
+        .send({ name: `No consumers ${randomUUID()}` })
+        .expect(201);
+      const zeroConsumerVersion = await client
+        .post(`/api/apis/${zeroConsumerApi.body.id}/versions`)
+        .send({ spec })
+        .expect(201);
+      const zeroConsumerCandidate = await client
+        .post(`/api/apis/${zeroConsumerApi.body.id}/versions`)
+        .send({ spec: compatibleSpec })
+        .expect(201);
+      const zeroConsumerReport = await client
+        .post(`/api/apis/${zeroConsumerApi.body.id}/reports`)
+        .send({
+          baselineId: zeroConsumerVersion.body.id,
+          candidateId: zeroConsumerCandidate.body.id,
+        });
+      assert.equal(zeroConsumerReport.status, 201, JSON.stringify(zeroConsumerReport.body));
+      assert.equal(zeroConsumerReport.body.registeredCount, 0);
+      assert.deepEqual(zeroConsumerReport.body.impacted, []);
+      await client.delete(`/api/apis/${zeroConsumerApi.body.id}`).expect(204);
+
+      const otherVersion = await client
+        .post(`/api/apis/${otherApiId}/versions`)
+        .send({ spec })
+        .expect(201);
+      const reportCountBeforeCrossApi = await models.Report.countDocuments({});
+      await client
+        .post(`/api/apis/${apiId}/reports`)
+        .send({ baselineId: versionResponse.body.id, candidateId: otherVersion.body.id })
+        .expect(422);
+      assert.equal(await models.Report.countDocuments({}), reportCountBeforeCrossApi);
+
+      const initialReport = await client
+        .post(`/api/apis/${apiId}/reports`)
+        .send({ baselineId: versionResponse.body.id, candidateId: breakingVersion.body.id });
+      assert.equal(initialReport.status, 201, JSON.stringify(initialReport.body));
+      assert.equal(initialReport.body.registeredCount, 3);
+      assert.equal(initialReport.body.verdict, 'BLOCK');
+      assert.equal(initialReport.body.counts.breaking, 4);
+      assert.equal(initialReport.body.counts.additive, 1);
+      assert.deepEqual(
+        initialReport.body.impacted.map((consumer) => consumer.name),
+        ['Billing worker', 'Checkout'],
+      );
+
+      const reportList = await client.get(`/api/apis/${apiId}/reports`).expect(200);
+      assert.equal(reportList.body.length, 1);
+      assert.equal(reportList.body[0].id, initialReport.body.id);
+      const originalSnapshot = {
+        impacted: initialReport.body.impacted,
+        registeredCount: initialReport.body.registeredCount,
+        findings: initialReport.body.findings,
+        verdict: initialReport.body.verdict,
+      };
+
+      await client.delete(`/api/apis/${apiId}/consumers/${billingId}`).expect(204);
+      const reopenedReport = await client
+        .get(`/api/apis/${apiId}/reports/${initialReport.body.id}`)
+        .expect(200);
+      assert.deepEqual({
+        impacted: reopenedReport.body.impacted,
+        registeredCount: reopenedReport.body.registeredCount,
+        findings: reopenedReport.body.findings,
+        verdict: reopenedReport.body.verdict,
+      }, originalSnapshot);
+
+      const freshReport = await client
+        .post(`/api/apis/${apiId}/reports`)
+        .send({ baselineId: versionResponse.body.id, candidateId: breakingVersion.body.id })
+        .expect(201);
+      assert.equal(freshReport.body.registeredCount, 2);
+      assert.deepEqual(freshReport.body.impacted.map((consumer) => consumer.name), ['Checkout']);
+
+      await client
+        .get(`/api/apis/${otherApiId}/reports/${initialReport.body.id}`)
+        .expect(404);
+      assert.equal(await models.Consumer.findById(catalogId).then(Boolean), true);
 
       await client.delete(`/api/apis/${apiId}`).expect(204);
       assert.equal(await models.Api.countDocuments({ _id: apiId }), 0);
@@ -141,6 +240,7 @@ test(
       assert.equal(await models.Consumer.countDocuments({ apiId }), 0);
       assert.equal(await models.Report.countDocuments({ apiId }), 0);
 
+      assert.equal(await models.Report.countDocuments({ apiId: otherApiId }), 0);
       await client.delete(`/api/apis/${otherApiId}`).expect(204);
     } finally {
       if (connection) await connection.close();

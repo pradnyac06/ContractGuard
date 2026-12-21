@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { compareContracts } from '../domain/compatibility.js';
+import { computeConsumerImpact } from '../domain/impact.js';
 import { parseOpenApi } from '../domain/openapi.js';
 import { AppError } from '../errors.js';
 import {
   createModels,
   serializeApi,
   serializeConsumer,
+  serializeReport,
   serializeVersion,
 } from '../models/index.js';
 
@@ -174,6 +177,66 @@ export function createRegistryRouter({ connection = mongoose.connection, models 
       throw new AppError(404, 'NOT_FOUND', 'Consumer was not found for this API.');
     }
     res.status(204).end();
+  });
+
+  router.post('/apis/:apiId/reports', async (req, res) => {
+    const apiId = validateId(req.params.apiId, '$.params.apiId');
+    await requireApi(Api, apiId);
+    const body = requireRecord(req.body, '$');
+    const baselineId = validateId(body.baselineId, '$.baselineId');
+    const candidateId = validateId(body.candidateId, '$.candidateId');
+
+    if (baselineId.equals(candidateId)) {
+      throw new AppError(422, 'INVALID_COMPARISON', 'Baseline and candidate versions must be different.');
+    }
+
+    const [baseline, candidate] = await Promise.all([
+      Version.findOne({ _id: baselineId, apiId }),
+      Version.findOne({ _id: candidateId, apiId }),
+    ]);
+    if (!baseline || !candidate) {
+      throw new AppError(422, 'INVALID_COMPARISON', 'Both versions must belong to this API.');
+    }
+
+    const compatibility = compareContracts(
+      JSON.parse(baseline.specJson),
+      JSON.parse(candidate.specJson),
+    );
+    const consumers = await Consumer.find({ apiId }).lean();
+    const impacted = computeConsumerImpact(compatibility.findings, consumers);
+    const report = await Report.create({
+      apiId,
+      baselineId,
+      candidateId,
+      baselineVersion: baseline.version,
+      candidateVersion: candidate.version,
+      verdict: compatibility.verdict,
+      counts: compatibility.counts,
+      findings: compatibility.findings,
+      impacted,
+      registeredCount: consumers.length,
+    });
+
+    res.status(201).json(serializeReport(report));
+  });
+
+  router.get('/apis/:apiId/reports', async (req, res) => {
+    const apiId = validateId(req.params.apiId, '$.params.apiId');
+    await requireApi(Api, apiId);
+    const reports = await Report.find({ apiId })
+      .sort({ createdAt: -1 })
+      .limit(MAX_LIST_RESULTS)
+      .lean();
+    res.json(reports.map((report) => serializeReport(report)));
+  });
+
+  router.get('/apis/:apiId/reports/:reportId', async (req, res) => {
+    const apiId = validateId(req.params.apiId, '$.params.apiId');
+    const reportId = validateId(req.params.reportId, '$.params.reportId');
+    await requireApi(Api, apiId);
+    const report = await Report.findOne({ _id: reportId, apiId }).lean();
+    if (!report) throw new AppError(404, 'NOT_FOUND', 'Report was not found for this API.');
+    res.json(serializeReport(report));
   });
 
   return router;

@@ -13,7 +13,7 @@ const findingSchema = new mongoose.Schema(
     code: { type: String, required: true, immutable: true },
     severity: { type: String, enum: ['breaking', 'additive'], required: true, immutable: true },
     operation: { type: String, required: true, immutable: true },
-    field: { type: String, required: true, immutable: true },
+    field: { type: String, default: '', immutable: true },
     before: { type: mongoose.Schema.Types.Mixed, default: null, immutable: true },
     after: { type: mongoose.Schema.Types.Mixed, default: null, immutable: true },
     fix: { type: String, required: true, immutable: true },
