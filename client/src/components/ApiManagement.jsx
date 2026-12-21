@@ -2,6 +2,7 @@ import { useState } from 'react';
 import ConfirmDialog from './ConfirmDialog.jsx';
 
 export default function ApiManagement({
+  id,
   apis,
   selectedApiId,
   onSelect,
@@ -37,7 +38,7 @@ export default function ApiManagement({
   const selectedApi = apis.find((api) => api.id === selectedApiId);
 
   return (
-    <section className="panel" aria-labelledby="api-panel-title">
+    <section id={id} className="panel" aria-labelledby="api-panel-title">
       <div className="section-heading">
         <div>
           <p className="eyebrow">Workspace</p>

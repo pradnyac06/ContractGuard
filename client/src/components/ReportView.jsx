@@ -43,6 +43,9 @@ export default function ReportView({
     if (!report || filter === 'all') return report?.findings ?? [];
     return report.findings.filter((finding) => finding.severity === filter);
   }, [filter, report]);
+  const displayFindings = useMemo(() => [...filteredFindings].sort(
+    (left, right) => Number(right.severity === 'breaking') - Number(left.severity === 'breaking'),
+  ), [filteredFindings]);
 
   if (!report) return null;
 
@@ -54,6 +57,12 @@ export default function ReportView({
           <p className="eyebrow">Release assessment</p>
           <h3>{report.verdict}</h3>
           <p>Supported compatibility checks only · {report.baselineVersion} → {report.candidateVersion}</p>
+        </div>
+        <div className="report-metrics" aria-label="Report metrics">
+          <div><strong>{report.counts.breaking}</strong><span>Breaking changes</span></div>
+          <div><strong>{report.counts.additive}</strong><span>Additive changes</span></div>
+          <div><strong>{report.impacted.length}</strong><span>Impacted consumers</span></div>
+          <div><strong>{report.registeredCount}</strong><span>Registered consumers</span></div>
         </div>
         <div className="verdict-counts">
           <span><strong>{report.counts.breaking}</strong> breaking</span>
@@ -103,9 +112,16 @@ export default function ReportView({
                   <strong>{consumer.name}</strong>
                   <p>Potentially affected through:</p>
                   <ul className="affected-operations">
-                    {consumer.operations.map((operation) => (
-                      <li className="mono" key={operation}>{operation}</li>
-                    ))}
+                    {consumer.operations.map((operation) => {
+                      const [method, ...pathParts] = operation.split(' ');
+                      const path = pathParts.join(' ');
+                      return (
+                        <li className="affected-operation mono" key={operation}>
+                          <span className={`method-badge method-badge--${method.toLowerCase()}`}>{method}</span>
+                          <span>{path}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               </li>
@@ -137,7 +153,7 @@ export default function ReportView({
         {filteredFindings.length === 0 ? (
           <div className="coverage-clear">{filter === 'all' ? 'No findings for this comparison.' : `No ${filter} findings.`}</div>
         ) : (
-          <div className="findings-table-wrap" role="region" aria-label="Report findings" tabIndex="0">
+          <div className="findings-table-wrap" role="region" aria-label="Report findings">
             <table className="findings-table">
               <thead>
                 <tr>
@@ -150,18 +166,18 @@ export default function ReportView({
                 </tr>
               </thead>
               <tbody>
-                {filteredFindings.map((finding, index) => (
+                {displayFindings.map((finding, index) => (
                   <tr key={`${finding.code}-${finding.operation}-${finding.field}-${index}`}>
-                    <td>
+                    <td data-label="Severity">
                       <span className={`severity-badge severity-badge--${finding.severity}`}>
                         {finding.severity}
                       </span>
                     </td>
-                    <td className="mono">{finding.operation}</td>
-                    <td className="mono">{finding.field || '—'}</td>
-                    <td className="mono">{displayValue(finding.before)}</td>
-                    <td className="mono">{displayValue(finding.after)}</td>
-                    <td>{finding.fix}</td>
+                    <td className="mono" data-label="Operation">{finding.operation}</td>
+                    <td className="mono finding-field" data-label="Field">{finding.field || '—'}</td>
+                    <td className="mono" data-label="Before">{displayValue(finding.before)}</td>
+                    <td className="mono" data-label="After">{displayValue(finding.after)}</td>
+                    <td data-label="Recommendation">{finding.fix}</td>
                   </tr>
                 ))}
               </tbody>
