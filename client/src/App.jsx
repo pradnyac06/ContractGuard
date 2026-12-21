@@ -436,9 +436,17 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#workspace" aria-label="ContractGuard workspace">
-          <span className="brand-mark" aria-hidden="true">C</span>
+          <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 2.5 27 6.7v8.8c0 6.7-4.5 11.6-11 14-6.5-2.4-11-7.3-11-14V6.7L16 2.5Z" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="m12.2 12.2-3 3.8 3 3.8m7.6-7.6 3 3.8-3 3.8M17.8 11l-3.6 10" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
+          </svg>
           <span>Contract<span className="brand-accent">Guard</span></span>
         </a>
+        <nav className="primary-nav" aria-label="Primary navigation">
+          <a href="#manage-api">Workspace</a>
+          <a href="#compare">Compare</a>
+          <a href="#history">History</a>
+        </nav>
         <div className="topbar-status" aria-live="polite">
           <span className="status-dot" aria-hidden="true" />
           Local workspace
@@ -485,6 +493,7 @@ export default function App() {
         ) : (
           <>
             <ApiManagement
+              id="manage-api"
               apis={apis}
               selectedApiId={apiId}
               onSelect={selectApi}
@@ -505,7 +514,8 @@ export default function App() {
             )}
 
             {apiId && (
-              <div className="workspace-grid">
+              <>
+              <div className="workspace-grid" id="workspace-management">
                 <div className="workspace-column">
                   <VersionUpload apiId={apiId} onUpload={uploadVersion} busy={busy} />
                   <VersionSelection
@@ -514,28 +524,6 @@ export default function App() {
                     candidateId={candidateId}
                     onBaselineChange={chooseBaseline}
                     onCandidateChange={chooseCandidate}
-                  />
-                  <ComparisonPanel
-                    apiId={apiId}
-                    versions={versions}
-                    baselineId={baselineId}
-                    candidateId={candidateId}
-                    onCompare={compareVersions}
-                    busy={busy || comparing}
-                    report={activeReport}
-                    reportLoading={reportLoading}
-                    reportError={reportError}
-                    apiName={selectedApi?.name ?? 'API'}
-                    filter={findingFilter}
-                    onFilterChange={setFindingFilter}
-                  />
-                  <ReportHistory
-                    reports={reports}
-                    activeReportId={activeReport?.id}
-                    loading={reportsLoading}
-                    error={reportsError}
-                    onSelect={openReport}
-                    onRefresh={() => void refreshReportHistory(apiId)}
                   />
                 </div>
                 <ConsumerManagement
@@ -547,17 +535,46 @@ export default function App() {
                   busy={busy}
                 />
               </div>
+              <div id="compare" className="review-section">
+                <ComparisonPanel
+                  apiId={apiId}
+                  versions={versions}
+                  baselineId={baselineId}
+                  candidateId={candidateId}
+                  onCompare={compareVersions}
+                  busy={busy || comparing}
+                  report={activeReport}
+                  reportLoading={reportLoading}
+                  reportError={reportError}
+                  apiName={selectedApi?.name ?? 'API'}
+                  filter={findingFilter}
+                  onFilterChange={setFindingFilter}
+                />
+              </div>
+              <div id="history" className="review-section">
+                <ReportHistory
+                  reports={reports}
+                  activeReportId={activeReport?.id}
+                  loading={reportsLoading}
+                  error={reportsError}
+                  onSelect={openReport}
+                  onRefresh={() => void refreshReportHistory(apiId)}
+                />
+              </div>
+              </>
             )}
 
             {sampleResults.length > 0 && (
-              <section className="panel sample-results" aria-labelledby="sample-results-title">
-                <div className="section-heading">
-                  <div>
+              <details className="panel sample-results">
+                <summary className="sample-results-summary">
+                  <div className="section-heading">
+                    <div>
                     <p className="eyebrow">Import report</p>
-                    <h2 id="sample-results-title">Sample workspace results</h2>
+                      <h2>Sample workspace results</h2>
+                    </div>
+                    <span className="count-badge">{sampleResults.length}</span>
                   </div>
-                  <span className="count-badge">{sampleResults.length}</span>
-                </div>
+                </summary>
                 <ul className="result-list" aria-live="polite">
                   {sampleResults.map((result, index) => (
                     <li className={`result-row result-row--${result.kind}`} key={`${result.text}-${index}`}>
@@ -568,7 +585,7 @@ export default function App() {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             )}
             {selectedApi && <p className="workspace-footnote">Currently managing <strong>{selectedApi.name}</strong>. Consumer subscriptions are declared operation-level dependencies.</p>}
           </>

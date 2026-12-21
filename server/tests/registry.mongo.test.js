@@ -34,6 +34,10 @@ test(
         .expect(201);
       const apiId = apiResponse.body.id;
       assert.equal(apiResponse.body.name, apiName);
+      await client.get('/api/apis/not-an-object-id/versions').expect(400);
+      const missingApiId = new mongoose.Types.ObjectId().toString();
+      const missingApiResponse = await client.get(`/api/apis/${missingApiId}/versions`).expect(404);
+      assert.equal(missingApiResponse.body.error.code, 'NOT_FOUND');
       await client
         .post('/api/apis')
         .send({ name: apiName.toLocaleLowerCase('en-US') })
@@ -107,6 +111,8 @@ test(
         .send({ name: 'Checkout', operations: ['POST /orders'] })
         .expect(201);
       const consumerId = consumerResponse.body.id;
+      const missingConsumerId = new mongoose.Types.ObjectId().toString();
+      await client.delete(`/api/apis/${apiId}/consumers/${missingConsumerId}`).expect(404);
       await client
         .post(`/api/apis/${apiId}/consumers`)
         .send({ name: 'checkout', operations: ['POST /orders'] })
@@ -153,6 +159,9 @@ test(
         .send({ baselineId: versionResponse.body.id, candidateId: versionResponse.body.id })
         .expect(422);
       assert.equal(await models.Report.countDocuments({ apiId }), 0);
+      await client.get(`/api/apis/${apiId}/reports/not-an-object-id`).expect(400);
+      const missingReportId = new mongoose.Types.ObjectId().toString();
+      await client.get(`/api/apis/${apiId}/reports/${missingReportId}`).expect(404);
 
       const zeroConsumerApi = await client
         .post('/api/apis')
