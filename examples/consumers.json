@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Billing worker",
+    "operations": [
+      "GET /orders",
+      "GET /receipts"
+    ]
+  },
+  {
+    "name": "Checkout",
+    "operations": [
+      "POST /orders"
+    ]
+  },
+  {
+    "name": "Catalog search",
+    "operations": [
+      "GET /catalog"
+    ]
+  }
+]
